@@ -29,6 +29,99 @@ void initializeWire() {
     }
 }
 
+void drawScanAnimation() {
+    int centerX = 64;
+    int centerY = 32;
+    int maxRadius = 30;
+
+    unsigned long startTime = millis();
+    unsigned long duration = 4000; // 4 seconds
+
+    while (millis() - startTime < duration) {
+        display.clearDisplay();
+
+        unsigned long elapsed = millis() - startTime;
+        float progress = (float)elapsed / duration;
+
+        // Draw concentric circles
+        for (int r = 10; r <= maxRadius; r += 10) {
+            display.drawCircle(centerX, centerY, r, WHITE);
+        }
+
+        // Draw crosshairs
+        display.drawLine(centerX - maxRadius, centerY, centerX + maxRadius, centerY, WHITE);
+        display.drawLine(centerX, centerY - maxRadius, centerX, centerY + maxRadius, WHITE);
+
+        // Calculate sweep angle (0-360 degrees)
+        float sweepAngle = progress * 360.0;
+
+        // Draw the main sweep line
+        float sweepRad = sweepAngle * PI / 180.0;
+        int sweepX = centerX + (int)(maxRadius * cos(sweepRad - PI/2));
+        int sweepY = centerY + (int)(maxRadius * sin(sweepRad - PI/2));
+        display.drawLine(centerX, centerY, sweepX, sweepY, WHITE);
+
+        // Draw fading trail (3 lines behind main sweep)
+        for (int i = 1; i <= 3; i++) {
+            float trailAngle = sweepAngle - (i * 15);
+            if (trailAngle < 0) trailAngle += 360;
+            float trailRad = trailAngle * PI / 180.0;
+            int trailX = centerX + (int)((maxRadius - i * 3) * cos(trailRad - PI/2));
+            int trailY = centerY + (int)((maxRadius - i * 3) * sin(trailRad - PI/2));
+            display.drawLine(centerX, centerY, trailX, trailY, WHITE);
+        }
+
+        // Draw scanning blips (targets)
+        // Blip 1 - appears when sweep passes over it
+        float blip1Angle = 45;
+        float blip1Dist = 20;
+        if (abs(sweepAngle - blip1Angle) < 30 || abs(sweepAngle - blip1Angle - 360) < 30) {
+            float b1Rad = blip1Angle * PI / 180.0;
+            int b1X = centerX + (int)(blip1Dist * cos(b1Rad - PI/2));
+            int b1Y = centerY + (int)(blip1Dist * sin(b1Rad - PI/2));
+            display.fillCircle(b1X, b1Y, 2, WHITE);
+        }
+
+        // Blip 2
+        float blip2Angle = 135;
+        float blip2Dist = 25;
+        if (abs(sweepAngle - blip2Angle) < 30 || abs(sweepAngle - blip2Angle - 360) < 30) {
+            float b2Rad = blip2Angle * PI / 180.0;
+            int b2X = centerX + (int)(blip2Dist * cos(b2Rad - PI/2));
+            int b2Y = centerY + (int)(blip2Dist * sin(b2Rad - PI/2));
+            display.fillCircle(b2X, b2Y, 2, WHITE);
+        }
+
+        // Blip 3
+        float blip3Angle = 230;
+        float blip3Dist = 15;
+        if (abs(sweepAngle - blip3Angle) < 30 || abs(sweepAngle - blip3Angle - 360) < 30) {
+            float b3Rad = blip3Angle * PI / 180.0;
+            int b3X = centerX + (int)(blip3Dist * cos(b3Rad - PI/2));
+            int b3Y = centerY + (int)(blip3Dist * sin(b3Rad - PI/2));
+            display.fillCircle(b3X, b3Y, 2, WHITE);
+        }
+
+        // Blip 4
+        float blip4Angle = 310;
+        float blip4Dist = 28;
+        if (abs(sweepAngle - blip4Angle) < 30 || abs(sweepAngle - blip4Angle - 360) < 30) {
+            float b4Rad = blip4Angle * PI / 180.0;
+            int b4X = centerX + (int)(blip4Dist * cos(b4Rad - PI/2));
+            int b4Y = centerY + (int)(blip4Dist * sin(b4Rad - PI/2));
+            display.fillCircle(b4X, b4Y, 2, WHITE);
+        }
+
+        // Display text
+        display.setTextSize(1);
+        display.setCursor(0, 0);
+        display.println("INITIALIZING...");
+
+        display.display();
+        delay(30); // Smooth animation
+    }
+}
+
 void initializeDisplay() {
     Serial.println("Initializing display...");
     if (!display.begin(SSD1306_SWITCHCAPVCC, SCREEN_ADDRESS)) {
@@ -37,15 +130,8 @@ void initializeDisplay() {
     }
     display.clearDisplay();
 
-    display.setTextSize(2);
-    display.setTextColor(WHITE);
-    display.setCursor(0, 0);
-    display.println("Satellite");
-    display.println();
-    display.println("Loading");
-    display.display();
+    drawScanAnimation();
 
-    delay(2000);
     display.clearDisplay();
 
     display.setTextSize(1);
@@ -69,8 +155,8 @@ void initializeSensors() {
 void setup() {
     initializeWire();
     Serial.begin(115200);
-    initializeDisplay();
     initializeSensors();
+    initializeDisplay();
     Serial.println("Setup complete.");
 }
 
