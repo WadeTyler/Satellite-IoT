@@ -11,6 +11,9 @@
 #define SCREEN_HEIGHT 64
 #define OLED_RESET -1
 
+#define TOUCH_SENSOR_PIN 4
+#define MAX_TIME_AWAKE 60000
+
 Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, OLED_RESET);
 Adafruit_AHTX0 aht;
 
@@ -140,7 +143,13 @@ void initializeDisplay() {
     Serial.println("Display initialized");
 }
 
-void initializeSensors() {
+void initializeTouchSensor() {
+    pinMode(TOUCH_SENSOR_PIN, INPUT);
+    esp_sleep_enable_ext0_wakeup(GPIO_NUM_4, 1);
+    Serial.println("Touch sensor initialized");
+}
+
+void initializeAHTX0() {
     Serial.println("Initializing AHTX0...");
     Wire.beginTransmission(0x38);
     byte error = Wire.endTransmission();
@@ -150,6 +159,11 @@ void initializeSensors() {
         for (;;); // Don't proceed.
     }
     Serial.println("AHTX0 initialized");
+}
+
+void initializeSensors() {
+    initializeAHTX0();
+    initializeTouchSensor();
 }
 
 void setup() {
@@ -173,7 +187,6 @@ struct temp_data {
 temp_data calculateTempData() {
     sensors_event_t humidity, temperature;
     aht.getEvent(&humidity, &temperature);
-    delay(1000);
 
     float tempC = temperature.temperature;
     float tempF = (tempC * 9.0 / 5.0) + 32.0;
@@ -281,8 +294,20 @@ void displayTempData(const temp_data &tempData) {
     display.display();
 }
 
+void goToSleep() {
+    Serial.println("Going to sleep...");
+    display.clearDisplay();
+    display.display();
+    esp_deep_sleep_start();
+}
+
 void loop() {
+    if (millis() >= MAX_TIME_AWAKE) {
+        goToSleep();
+    }
+
     const temp_data tempData = calculateTempData();
     displayTempData(tempData);
+
     delay(80);
 }
