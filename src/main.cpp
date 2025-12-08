@@ -18,6 +18,16 @@ Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, OLED_RESET);
 Adafruit_AHTX0 aht;
 
 float globeRotation = 0;
+bool displayInitialized = false;
+
+void goToSleep() {
+    Serial.println("Going to sleep...");
+    if (displayInitialized) {
+        display.clearDisplay();
+        display.display();
+    }
+    esp_deep_sleep_start();
+}
 
 void initializeWire() {
     Wire.begin(21, 22);
@@ -44,7 +54,7 @@ void drawScanAnimation() {
         display.clearDisplay();
 
         unsigned long elapsed = millis() - startTime;
-        float progress = (float)elapsed / duration;
+        float progress = (float) elapsed / duration;
 
         // Draw concentric circles
         for (int r = 10; r <= maxRadius; r += 10) {
@@ -60,8 +70,8 @@ void drawScanAnimation() {
 
         // Draw the main sweep line
         float sweepRad = sweepAngle * PI / 180.0;
-        int sweepX = centerX + (int)(maxRadius * cos(sweepRad - PI/2));
-        int sweepY = centerY + (int)(maxRadius * sin(sweepRad - PI/2));
+        int sweepX = centerX + (int) (maxRadius * cos(sweepRad - PI / 2));
+        int sweepY = centerY + (int) (maxRadius * sin(sweepRad - PI / 2));
         display.drawLine(centerX, centerY, sweepX, sweepY, WHITE);
 
         // Draw fading trail (3 lines behind main sweep)
@@ -69,8 +79,8 @@ void drawScanAnimation() {
             float trailAngle = sweepAngle - (i * 15);
             if (trailAngle < 0) trailAngle += 360;
             float trailRad = trailAngle * PI / 180.0;
-            int trailX = centerX + (int)((maxRadius - i * 3) * cos(trailRad - PI/2));
-            int trailY = centerY + (int)((maxRadius - i * 3) * sin(trailRad - PI/2));
+            int trailX = centerX + (int) ((maxRadius - i * 3) * cos(trailRad - PI / 2));
+            int trailY = centerY + (int) ((maxRadius - i * 3) * sin(trailRad - PI / 2));
             display.drawLine(centerX, centerY, trailX, trailY, WHITE);
         }
 
@@ -80,8 +90,8 @@ void drawScanAnimation() {
         float blip1Dist = 20;
         if (abs(sweepAngle - blip1Angle) < 30 || abs(sweepAngle - blip1Angle - 360) < 30) {
             float b1Rad = blip1Angle * PI / 180.0;
-            int b1X = centerX + (int)(blip1Dist * cos(b1Rad - PI/2));
-            int b1Y = centerY + (int)(blip1Dist * sin(b1Rad - PI/2));
+            int b1X = centerX + (int) (blip1Dist * cos(b1Rad - PI / 2));
+            int b1Y = centerY + (int) (blip1Dist * sin(b1Rad - PI / 2));
             display.fillCircle(b1X, b1Y, 2, WHITE);
         }
 
@@ -90,8 +100,8 @@ void drawScanAnimation() {
         float blip2Dist = 25;
         if (abs(sweepAngle - blip2Angle) < 30 || abs(sweepAngle - blip2Angle - 360) < 30) {
             float b2Rad = blip2Angle * PI / 180.0;
-            int b2X = centerX + (int)(blip2Dist * cos(b2Rad - PI/2));
-            int b2Y = centerY + (int)(blip2Dist * sin(b2Rad - PI/2));
+            int b2X = centerX + (int) (blip2Dist * cos(b2Rad - PI / 2));
+            int b2Y = centerY + (int) (blip2Dist * sin(b2Rad - PI / 2));
             display.fillCircle(b2X, b2Y, 2, WHITE);
         }
 
@@ -100,8 +110,8 @@ void drawScanAnimation() {
         float blip3Dist = 15;
         if (abs(sweepAngle - blip3Angle) < 30 || abs(sweepAngle - blip3Angle - 360) < 30) {
             float b3Rad = blip3Angle * PI / 180.0;
-            int b3X = centerX + (int)(blip3Dist * cos(b3Rad - PI/2));
-            int b3Y = centerY + (int)(blip3Dist * sin(b3Rad - PI/2));
+            int b3X = centerX + (int) (blip3Dist * cos(b3Rad - PI / 2));
+            int b3Y = centerY + (int) (blip3Dist * sin(b3Rad - PI / 2));
             display.fillCircle(b3X, b3Y, 2, WHITE);
         }
 
@@ -110,8 +120,8 @@ void drawScanAnimation() {
         float blip4Dist = 28;
         if (abs(sweepAngle - blip4Angle) < 30 || abs(sweepAngle - blip4Angle - 360) < 30) {
             float b4Rad = blip4Angle * PI / 180.0;
-            int b4X = centerX + (int)(blip4Dist * cos(b4Rad - PI/2));
-            int b4Y = centerY + (int)(blip4Dist * sin(b4Rad - PI/2));
+            int b4X = centerX + (int) (blip4Dist * cos(b4Rad - PI / 2));
+            int b4Y = centerY + (int) (blip4Dist * sin(b4Rad - PI / 2));
             display.fillCircle(b4X, b4Y, 2, WHITE);
         }
 
@@ -129,7 +139,7 @@ void initializeDisplay() {
     Serial.println("Initializing display...");
     if (!display.begin(SSD1306_SWITCHCAPVCC, SCREEN_ADDRESS)) {
         Serial.println(F("SSD1306 allocation failed"));
-        for (;;); // Don't proceed.
+        goToSleep();
     }
     display.clearDisplay();
 
@@ -140,6 +150,7 @@ void initializeDisplay() {
     display.setTextSize(1);
     display.setTextColor(WHITE);
 
+    displayInitialized = true;
     Serial.println("Display initialized");
 }
 
@@ -156,21 +167,21 @@ void initializeAHTX0() {
     Serial.println(error == 0 ? "Found at 0x38" : "Not found");
     if (!aht.begin()) {
         Serial.println("Failed to initialize AHTX0");
-        for (;;); // Don't proceed.
+        goToSleep();
     }
     Serial.println("AHTX0 initialized");
-}
-
-void initializeSensors() {
-    initializeAHTX0();
-    initializeTouchSensor();
 }
 
 void setup() {
     initializeWire();
     Serial.begin(115200);
-    initializeSensors();
+
+    // Touch Sensor must be initialized first to ensure sleep mechanisms work.
+    initializeTouchSensor();
+    initializeAHTX0();
+
     initializeDisplay();
+
     Serial.println("Setup complete.");
 }
 
@@ -292,13 +303,6 @@ void displayTempData(const temp_data &tempData) {
     Serial.println(humidityPercentStr);
 
     display.display();
-}
-
-void goToSleep() {
-    Serial.println("Going to sleep...");
-    display.clearDisplay();
-    display.display();
-    esp_deep_sleep_start();
 }
 
 void loop() {
